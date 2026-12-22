@@ -1,0 +1,56 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Theos
+        run: |
+          set -e
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          mkdir -p "$HOME/theos/sdks"
+          curl -L -o /tmp/sdks.tar.xz https://github.com/theos/sdks/archive/refs/heads/master.tar.xz
+          tar -xJf /tmp/sdks.tar.xz -C /tmp
+          mv /tmp/sdks-master/*.sdk "$HOME/theos/sdks/" || true
+          ls "$HOME/theos/sdks"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          set -e
+          make clean
+          make FINALPACKAGE=1 ARCHS="arm64 arm64e"
+
+      - name: Collect & sign
+        run: |
+          set -e
+          f="$(find .theos/obj -name 'BeRealCam.dylib' | head -n1)"
+          test -n "$f"
+          mkdir -p out
+          cp "$f" out/BeRealCam.dylib
+          lipo -info out/BeRealCam.dylib || true
+          codesign -f -s - out/BeRealCam.dylib
+          codesign -dv out/BeRealCam.dylib 2>&1 || true
+          shasum -a 256 out/BeRealCam.dylib
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeRealCam-dylib
+          path: out/BeRealCam.dylib
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/BeRealCam.dylib
