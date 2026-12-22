@@ -1,0 +1,9 @@
+Package: com.venice.berealcam
+Name: BeRealCam
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: BeReal media injection + pre-post blur removal (LiveContainer)
+Maintainer: Venice
+Author: Venice
+Section: Tweaks
+Depends: firmware (>= 15.0)
