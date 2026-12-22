@@ -1,32 +1,41 @@
 #import "BRBlurKiller.h"
+#import "BRDiag.h"
 #import <UIKit/UIKit.h>
 
 static BOOL gOn = YES;
-
 void BRSetBlurRemoval(BOOL on) { gOn = on; }
 BOOL BRBlurRemoval(void) { return gOn; }
 
-static void strip(UIView *v) {
+static void stripFilters(UIView *v) {
+    NSArray *f = v.layer.filters;
+    if (!f.count) return;
+    for (id o in f) {
+        if ([o respondsToSelector:@selector(name)] && [[o name] isEqualToString:@"CIGaussianBlur"]) {
+            v.layer.filters = nil;
+            return;
+        }
+    }
+}
+
+static void stripEffect(UIView *v) {
     if ([v isKindOfClass:UIVisualEffectView.class]) {
         UIVisualEffectView *e = (id)v;
         if (e.effect) e.effect = nil;
     }
-    if (v.layer.filters.count) v.layer.filters = nil;
-    for (UIView *s in v.subviews) strip(s);
 }
 
-static void scan(UIView *v) {
-    if ([v isKindOfClass:UICollectionViewCell.class] ||
-        [v isKindOfClass:UITableViewCell.class]) { strip(v); return; }
-    if ([NSStringFromClass(v.class) containsString:@"Blur"]) { strip(v); return; }
-    for (UIView *s in v.subviews) scan(s);
+static void scan(UIView *v, BOOL inCell) {
+    stripFilters(v);
+    if (inCell || [NSStringFromClass(v.class) containsString:@"Blur"]) stripEffect(v);
+    BOOL cell = inCell || [v isKindOfClass:UICollectionViewCell.class] || [v isKindOfClass:UITableViewCell.class];
+    for (UIView *s in v.subviews) scan(s, cell);
 }
 
 static void tick(void) {
     if (!gOn) return;
     for (UIScene *sc in UIApplication.sharedApplication.connectedScenes) {
         if (![sc isKindOfClass:UIWindowScene.class]) continue;
-        for (UIWindow *w in ((UIWindowScene *)sc).windows) scan(w);
+        for (UIWindow *w in ((UIWindowScene *)sc).windows) scan(w, NO);
     }
 }
 
