@@ -75,6 +75,8 @@ static UIWindow *gWin;
     if (!results.count) return;
 
     NSString *dir = BRMediaFolder();
+    [[NSFileManager defaultManager] removeItemAtPath:dir error:NULL];
+    [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:NULL];
     dispatch_group_t grp = dispatch_group_create();
 
     for (PHPickerResult *r in results) {
@@ -105,9 +107,6 @@ static UIWindow *gWin;
     }
 
     dispatch_group_notify(grp, dispatch_get_main_queue(), ^{
-        // 新規分だけを対象にするため、既存を消してから読み直す
-        [[NSFileManager defaultManager] removeItemAtPath:dir error:NULL];
-        [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:NULL];
         [self reloadAll];
     });
 }

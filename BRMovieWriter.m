@@ -88,10 +88,9 @@
 
     CVPixelBufferRef pb = NULL;
     CVPixelBufferPoolRef pool = _adaptor.pixelBufferPool;
-    CGSize size = CGSizeMake(CVPixelBufferGetWidth(NULL), 0);
     NSDictionary *attrs = _adaptor.sourcePixelBufferAttributes;
-    size = CGSizeMake([attrs[(id)kCVPixelBufferWidthKey] doubleValue],
-                      [attrs[(id)kCVPixelBufferHeightKey] doubleValue]);
+    CGSize size = CGSizeMake([attrs[(id)kCVPixelBufferWidthKey] doubleValue],
+                             [attrs[(id)kCVPixelBufferHeightKey] doubleValue]);
     if (pool) CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &pb);
     if (!pb) return;
 

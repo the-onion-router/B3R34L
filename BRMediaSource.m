@@ -170,6 +170,12 @@
         NSUInteger next = (_index + 1) % _items.count;
         [self showItemAtIndex:next];
     }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(500 * NSEC_PER_MSEC)),
+                   dispatch_get_main_queue(), ^{
+        [_lock lock];
+        _frozen = nil;
+        [_lock unlock];
+    });
 }
 
 - (CVPixelBufferRef)poolBufferForSize:(CGSize)size format:(OSType)fmt CF_RETURNS_RETAINED {
